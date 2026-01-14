@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
+<!-- saved from url=(0026)http://192.168.15.17:3000/ -->
+<html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>jbmix organizador de planilhas</title>
-    <link rel="icon" type="image/png" href="icone.png">
-    <link rel="stylesheet" href="style.css">
-</head>
+    <link rel="icon" type="image/png" href="http://192.168.15.17:3000/icone.png">
+    <link rel="stylesheet" href="./index_files/style.css">
+<style type="text/css" id="operaUserStyle"></style></head>
 <body>
     <div class="header-bar">
         <h1>organizador de planilhas</h1>
@@ -25,11 +25,11 @@
 
         <div class="lista-section">
             <h2>Meus Arquivos</h2>
-            <ul id="listaPlanilhas"></ul>
+            <ul id="listaPlanilhas"><li data-nome="teste 1"><div class="planilha-info"><span class="planilha-nome">📎 teste 1</span><span class="planilha-tamanho">13.83 KB</span></div><div class="botoes-acoes"><button class="baixar-btn">Abrir</button><button class="baixar-btn">Baixar</button><button class="remover-btn">Remover</button></div></li><li data-nome="teste 2"><div class="planilha-info"><span class="planilha-nome">📎 teste 2</span><span class="planilha-tamanho">13.85 KB</span></div><div class="botoes-acoes"><button class="baixar-btn">Abrir</button><button class="baixar-btn">Baixar</button><button class="remover-btn">Remover</button></div></li></ul>
         </div>
     </div>
 
-    <div id="contextMenu" class="context-menu">
+    <div id="contextMenu" class="context-menu" style="display: none;">
         <div class="context-menu-item" id="renomearItem">Renomear</div>
     </div>
 
@@ -37,14 +37,15 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h3 id="modalTitulo"></h3>
-                <button id="fecharModal" class="fechar-btn">&times;</button>
+                <button id="fecharModal" class="fechar-btn">×</button>
             </div>
             <div class="modal-body">
-                <iframe id="visualizadorFrame" class="visualizador-frame"></iframe>
+                <iframe id="visualizadorFrame" class="visualizador-frame" src="./index_files/saved_resource.html"></iframe>
             </div>
         </div>
     </div>
 
-    <script src="script.js"></script>
-</body>
-</html>
+    <script src="./index_files/script.js.download"></script>
+
+
+</body></html>

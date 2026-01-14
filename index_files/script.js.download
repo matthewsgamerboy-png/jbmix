@@ -1,0 +1,327 @@
+const API_URL = 'http://localhost:3000/api';
+let planilhas = [];
+let planilhasFiltradas = [];
+
+async function carregarPlanilhas() {
+    try {
+        const response = await fetch(`${API_URL}/arquivos`);
+        if (response.ok) {
+            planilhas = await response.json();
+            planilhasFiltradas = planilhas;
+            renderizarLista();
+        }
+    } catch (err) {
+        console.error('Erro ao carregar arquivos:', err);
+        alert('Erro ao conectar com o servidor. Verifique se está rodando.');
+    }
+}
+
+function filtrarPlanilhas(termo) {
+    termo = termo.toLowerCase().trim();
+    if (termo === '') {
+        planilhasFiltradas = planilhas;
+    } else {
+        planilhasFiltradas = planilhas.filter(p => 
+            p.nome.toLowerCase().includes(termo)
+        );
+    }
+    renderizarLista();
+}
+
+async function adicionarArquivo(file) {
+    const reader = new FileReader();
+    
+    reader.onload = async function(e) {
+        const arquivo = {
+            nome: file.name,
+            tipo: file.type,
+            tamanho: file.size,
+            dados: e.target.result
+        };
+        
+        try {
+            const response = await fetch(`${API_URL}/arquivos`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(arquivo)
+            });
+            
+            if (response.ok) {
+                await carregarPlanilhas();
+                limparPreview();
+                alert('Arquivo adicionado com sucesso!');
+            } else {
+                const erro = await response.json();
+                alert(erro.erro || 'Erro ao adicionar arquivo');
+            }
+        } catch (err) {
+            console.error('Erro ao adicionar arquivo:', err);
+            alert('Erro ao conectar com o servidor');
+        }
+    };
+    
+    reader.readAsDataURL(file);
+}
+
+async function removerPlanilha(nome) {
+    if (!confirm(`Deseja realmente remover "${nome}"?`)) return;
+    
+    try {
+        const response = await fetch(`${API_URL}/arquivos/${encodeURIComponent(nome)}`, {
+            method: 'DELETE'
+        });
+        
+        if (response.ok) {
+            await carregarPlanilhas();
+            alert('Arquivo removido com sucesso!');
+        } else {
+            alert('Erro ao remover arquivo');
+        }
+    } catch (err) {
+        console.error('Erro ao remover arquivo:', err);
+        alert('Erro ao conectar com o servidor');
+    }
+}
+
+async function renomearArquivo(nomeAntigo) {
+    const novoNome = prompt('Digite o novo nome do arquivo:', nomeAntigo);
+    if (!novoNome || novoNome === nomeAntigo) return;
+    
+    const arquivo = planilhas.find(p => p.nome === nomeAntigo);
+    if (!arquivo) return;
+    
+    try {
+        await fetch(`${API_URL}/arquivos/${encodeURIComponent(nomeAntigo)}`, {
+            method: 'DELETE'
+        });
+        
+        const response = await fetch(`${API_URL}/arquivos`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                nome: novoNome,
+                tipo: arquivo.tipo,
+                tamanho: arquivo.tamanho,
+                dados: arquivo.dados
+            })
+        });
+        
+        if (response.ok) {
+            await carregarPlanilhas();
+            alert('Arquivo renomeado com sucesso!');
+        } else {
+            const erro = await response.json();
+            alert(erro.erro || 'Erro ao renomear arquivo');
+        }
+    } catch (err) {
+        console.error('Erro ao renomear arquivo:', err);
+        alert('Erro ao conectar com o servidor');
+    }
+}
+
+function baixarArquivo(nome) {
+    const arquivo = planilhas.find(p => p.nome === nome);
+    if (!arquivo) return;
+    
+    const link = document.createElement('a');
+    link.href = arquivo.dados;
+    link.download = arquivo.nome;
+    link.click();
+}
+
+function abrirArquivo(nome) {
+    const arquivo = planilhas.find(p => p.nome === nome);
+    if (!arquivo) return;
+    
+    const modal = document.getElementById('visualizadorModal');
+    const frame = document.getElementById('visualizadorFrame');
+    const titulo = document.getElementById('modalTitulo');
+    
+    titulo.textContent = arquivo.nome;
+    frame.src = arquivo.dados;
+    modal.style.display = 'block';
+}
+
+document.getElementById('fecharModal').addEventListener('click', () => {
+    const modal = document.getElementById('visualizadorModal');
+    const frame = document.getElementById('visualizadorFrame');
+    modal.style.display = 'none';
+    frame.src = '';
+});
+
+window.addEventListener('click', (e) => {
+    const modal = document.getElementById('visualizadorModal');
+    if (e.target === modal) {
+        modal.style.display = 'none';
+        document.getElementById('visualizadorFrame').src = '';
+    }
+});
+
+function formatarTamanho(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function getIcone(nome) {
+    const ext = nome.split('.').pop().toLowerCase();
+    const icones = {
+        'xlsx': '📊',
+        'xls': '📊',
+        'csv': '📊',
+        'doc': '📄',
+        'docx': '📄',
+        'pdf': '📕'
+    };
+    return icones[ext] || '📎';
+}
+
+function limparPreview() {
+    document.getElementById('filePreview').innerHTML = '';
+    document.getElementById('fileInput').value = '';
+}
+
+function renderizarLista() {
+    const lista = document.getElementById('listaPlanilhas');
+    
+    if (planilhasFiltradas.length === 0) {
+        if (planilhas.length === 0) {
+            lista.innerHTML = '<li class="empty-message">Nenhum arquivo adicionado ainda</li>';
+        } else {
+            lista.innerHTML = '<li class="empty-message">Nenhum arquivo encontrado</li>';
+        }
+        return;
+    }
+    
+    lista.innerHTML = '';
+    
+    planilhasFiltradas.forEach(planilha => {
+        const li = document.createElement('li');
+        li.dataset.nome = planilha.nome;
+        
+        let touchTimer;
+        li.addEventListener('touchstart', (e) => {
+            touchTimer = setTimeout(() => {
+                mostrarContextMenu(e.touches[0].clientX, e.touches[0].clientY, planilha.nome);
+            }, 500);
+        });
+        
+        li.addEventListener('touchend', () => {
+            clearTimeout(touchTimer);
+        });
+        
+        li.addEventListener('touchmove', () => {
+            clearTimeout(touchTimer);
+        });
+        
+        li.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            mostrarContextMenu(e.clientX, e.clientY, planilha.nome);
+        });
+        
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'planilha-info';
+        
+        const nomeSpan = document.createElement('span');
+        nomeSpan.className = 'planilha-nome';
+        nomeSpan.textContent = getIcone(planilha.nome) + ' ' + planilha.nome;
+        
+        const tamanhoSpan = document.createElement('span');
+        tamanhoSpan.className = 'planilha-tamanho';
+        tamanhoSpan.textContent = formatarTamanho(planilha.tamanho);
+        
+        infoDiv.appendChild(nomeSpan);
+        infoDiv.appendChild(tamanhoSpan);
+        
+        const botoesDiv = document.createElement('div');
+        botoesDiv.className = 'botoes-acoes';
+        
+        const btnAbrir = document.createElement('button');
+        btnAbrir.className = 'baixar-btn';
+        btnAbrir.textContent = 'Abrir';
+        btnAbrir.onclick = () => abrirArquivo(planilha.nome);
+        
+        const btnBaixar = document.createElement('button');
+        btnBaixar.className = 'baixar-btn';
+        btnBaixar.textContent = 'Baixar';
+        btnBaixar.onclick = () => baixarArquivo(planilha.nome);
+        
+        const btnRemover = document.createElement('button');
+        btnRemover.className = 'remover-btn';
+        btnRemover.textContent = 'Remover';
+        btnRemover.onclick = () => removerPlanilha(planilha.nome);
+        
+        botoesDiv.appendChild(btnAbrir);
+        botoesDiv.appendChild(btnBaixar);
+        botoesDiv.appendChild(btnRemover);
+        
+        li.appendChild(infoDiv);
+        li.appendChild(botoesDiv);
+        lista.appendChild(li);
+    });
+}
+
+let arquivoContextMenu = null;
+
+function mostrarContextMenu(x, y, nome) {
+    const menu = document.getElementById('contextMenu');
+    arquivoContextMenu = nome;
+    menu.style.display = 'block';
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+}
+
+function esconderContextMenu() {
+    const menu = document.getElementById('contextMenu');
+    menu.style.display = 'none';
+    arquivoContextMenu = null;
+}
+
+document.getElementById('renomearItem').addEventListener('click', () => {
+    if (arquivoContextMenu) {
+        renomearArquivo(arquivoContextMenu);
+    }
+    esconderContextMenu();
+});
+
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('#contextMenu')) {
+        esconderContextMenu();
+    }
+});
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+    filtrarPlanilhas(e.target.value);
+});
+
+document.getElementById('selecionarArquivoBtn').addEventListener('click', () => {
+    document.getElementById('fileInput').click();
+});
+
+document.getElementById('fileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        const preview = document.getElementById('filePreview');
+        preview.innerHTML = `
+            <div class="preview-content">
+                <span>${getIcone(file.name)} ${file.name} (${formatarTamanho(file.size)})</span>
+                <button id="confirmarBtn">Adicionar</button>
+                <button id="cancelarBtn">Cancelar</button>
+            </div>
+        `;
+        
+        document.getElementById('confirmarBtn').addEventListener('click', () => {
+            adicionarArquivo(file);
+        });
+        
+        document.getElementById('cancelarBtn').addEventListener('click', () => {
+            limparPreview();
+        });
+    }
+});
+
+carregarPlanilhas();
