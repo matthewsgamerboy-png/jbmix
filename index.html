@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>jbmix organizador de planilhas</title>
+    <link rel="icon" type="image/png" href="icone.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="header-bar">
+        <h1>organizador de planilhas</h1>
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Pesquisar arquivos...">
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="input-section">
+            <input type="file" id="fileInput" accept=".xls,.xlsx,.doc,.docx,.pdf,.csv" style="display: none;">
+            <button id="selecionarArquivoBtn">Selecionar Arquivo</button>
+        </div>
+        
+        <div class="file-preview" id="filePreview"></div>
+
+        <div class="lista-section">
+            <h2>Meus Arquivos</h2>
+            <ul id="listaPlanilhas"></ul>
+        </div>
+    </div>
+
+    <div id="contextMenu" class="context-menu">
+        <div class="context-menu-item" id="renomearItem">Renomear</div>
+    </div>
+
+    <div id="visualizadorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitulo"></h3>
+                <button id="fecharModal" class="fechar-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <iframe id="visualizadorFrame" class="visualizador-frame"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
